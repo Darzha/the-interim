@@ -1,6 +1,6 @@
 # Neural State Visualizer
 
-Educational cognitive brain-state visualizer. Input your daily lifestyle data and get a region-by-region narrative of how your brain was likely affected.
+A behavioral neuroscience project visualizing how sleep, stress, diet, movement, and stimulation affect neural regulation. Input your daily lifestyle data and get a region-by-region narrative of how your brain was likely affected.
 
 > Educational only. Not a medical device or clinical tool.
 
