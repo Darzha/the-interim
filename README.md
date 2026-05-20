@@ -1,0 +1,25 @@
+# Neural State Visualizer
+
+Educational cognitive brain-state visualizer. Input your daily lifestyle data and get a region-by-region narrative of how your brain was likely affected.
+
+> Educational only. Not a medical device or clinical tool.
+
+## Run locally
+
+```bash
+cd neural-visualizer
+npm install
+copy .env.example .env   # Windows  /  cp .env.example .env  on Mac
+```
+Open `.env`, paste your key from https://console.anthropic.com, save.
+```bash
+npm start
+```
+→ Open http://localhost:3000
+
+## Make it public (Railway)
+
+1. Push to a GitHub repo (can be private)
+2. Go to https://railway.app → New Project → Deploy from GitHub repo
+3. In Railway: Variables tab → add ANTHROPIC_API_KEY = your key
+4. Deploy → Railway gives you a public URL to share with anyone

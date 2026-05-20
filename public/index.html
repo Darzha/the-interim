@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Neural State Visualizer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Sora:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --sky-d:#0f766e;
+  --ink:#17211f;--ink2:#293d39;--ink3:#61706d;--ink4:#8d9d99;
+  --gbr:rgba(255,255,255,0.72);--gbr2:rgba(168,216,240,0.35);
+  --c-fr:#5b21b6;--c-mo:#dc2626;--c-pa:#16a34a;
+  --c-oc:#c084fc;--c-te:#84cc16;--c-ce:#f97316;--c-bs:#ea580c;
+}
+html,body{height:100%;overflow:hidden;font-family:'Atkinson Hyperlegible',sans-serif;color:var(--ink)}
+#bg{position:fixed;inset:0;z-index:0;background:linear-gradient(145deg,#f8faf7 0%,#eaf7f1 32%,#f7eee8 62%,#eef3ff 100%)}
+#shell{display:flex;height:100vh;overflow:hidden;position:relative;z-index:1}
+
+/* ── SIDEBAR ── */
+#sidebar{
+  width:296px;min-width:296px;height:100vh;display:flex;flex-direction:column;
+  overflow:hidden;z-index:20;background:rgba(255,255,255,0.62);
+  backdrop-filter:blur(30px) saturate(200%);-webkit-backdrop-filter:blur(30px) saturate(200%);
+  border-right:1px solid var(--gbr);box-shadow:4px 0 28px rgba(107,184,224,0.12);
+}
+.logo-strip{padding:18px 18px 14px;border-bottom:1px solid var(--gbr2);
+  background:linear-gradient(140deg,rgba(15,118,110,0.08),rgba(168,216,240,0.08));flex-shrink:0}
+.logo-badge{font-size:8px;letter-spacing:2.5px;text-transform:uppercase;color:var(--sky-d);font-weight:700;margin-bottom:4px}
+.logo-title{font-family:'Sora',sans-serif;font-size:19px;font-weight:900;color:var(--ink);line-height:1.2}
+.logo-title em{font-style:italic;color:var(--sky-d)}
+.sb-body{flex:1;overflow-y:auto}
+.sb-body::-webkit-scrollbar{width:3px}
+.sb-body::-webkit-scrollbar-thumb{background:rgba(168,216,240,.4);border-radius:2px}
+.s-sec{padding:12px 16px 0}
+.s-lbl{font-size:8px;letter-spacing:2px;text-transform:uppercase;font-weight:700;color:var(--sky-d);
+  margin-bottom:8px;display:flex;align-items:center;gap:7px}
+.s-lbl::after{content:'';flex:1;height:1px;background:rgba(168,216,240,.4)}
+.fld{margin-bottom:9px}
+.fl{font-size:11px;font-weight:700;color:var(--ink2);margin-bottom:3px;display:block}
+.fh{font-size:9px;color:var(--ink3);margin-bottom:4px;line-height:1.4}
+input[type=number]{width:100%;padding:7px 10px;border:1px solid rgba(168,216,240,.5);border-radius:8px;
+  font:600 13px 'Atkinson Hyperlegible',sans-serif;color:var(--ink);background:rgba(255,255,255,.7);
+  outline:none;transition:all .15s;-moz-appearance:textfield}
+input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none}
+input[type=number]:focus{border-color:var(--sky-d);background:#fff;box-shadow:0 0 0 3px rgba(15,118,110,.1)}
+input[type=number]::placeholder{color:var(--ink4);font-weight:400;font-size:12px}
+textarea{width:100%;padding:7px 10px;border:1px solid rgba(168,216,240,.5);border-radius:8px;
+  font:12px 'Atkinson Hyperlegible',sans-serif;color:var(--ink);background:rgba(255,255,255,.7);
+  outline:none;resize:vertical;min-height:52px;line-height:1.5;transition:all .15s}
+textarea:focus{border-color:var(--sky-d);background:#fff;box-shadow:0 0 0 3px rgba(15,118,110,.1)}
+textarea::placeholder{color:var(--ink4);font-size:11px}
+.sl-row{display:flex;align-items:center;gap:8px}
+.sl-num{width:30px;height:30px;border-radius:7px;flex-shrink:0;
+  background:linear-gradient(135deg,var(--sky-d),#3b82f6);color:#fff;
+  display:flex;align-items:center;justify-content:center;
+  font-family:'Sora',sans-serif;font-size:14px;font-weight:900;box-shadow:0 2px 8px rgba(15,118,110,.3)}
+input[type=range]{flex:1;-webkit-appearance:none;height:3px;border-radius:2px;outline:none;cursor:pointer;
+  background:linear-gradient(to right,var(--sky-d) 0%,var(--sky-d) var(--fp,40%),rgba(168,216,240,.4) var(--fp,40%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;
+  background:linear-gradient(135deg,var(--sky-d),#3b82f6);border-radius:50%;
+  border:2.5px solid #fff;box-shadow:0 0 0 1.5px var(--sky-d)}
+.sl-ends{display:flex;justify-content:space-between;margin-top:2px}
+.sl-ends span{font-size:9px;color:var(--ink4)}
+.sb-foot{padding:10px 16px 16px;border-top:1px solid rgba(168,216,240,.3);flex-shrink:0}
+#analyze-btn{width:100%;padding:12px;border:none;border-radius:10px;cursor:pointer;
+  background:linear-gradient(135deg,var(--sky-d) 0%,#3b82f6 55%,#6366f1 100%);
+  color:#fff;font-family:'Sora',sans-serif;font-size:14px;font-weight:800;
+  display:flex;align-items:center;justify-content:space-between;transition:all .2s;
+  box-shadow:0 4px 20px rgba(15,118,110,.3)}
+#analyze-btn:hover{transform:translateY(-1px);box-shadow:0 8px 28px rgba(15,118,110,.4)}
+#analyze-btn:active{transform:none}
+#analyze-btn.loading{opacity:.7;cursor:not-allowed}
+.spin{width:14px;height:14px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;
+  border-radius:50%;animation:spin .7s linear infinite;display:none}
+.loading .spin{display:block}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ── MAIN ── */
+#main{flex:1;display:flex;flex-direction:column;overflow:hidden;position:relative}
+#topbar{padding:11px 18px 9px;border-bottom:1px solid rgba(168,216,240,.3);
+  background:rgba(255,255,255,.62);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);
+  display:flex;align-items:center;justify-content:space-between;flex-shrink:0;z-index:10}
+.tb-title{font-family:'Sora',sans-serif;font-size:18px;font-weight:900;color:var(--ink)}
+.tb-title span{color:var(--ink3);font-size:11px;font-weight:500;font-family:'Atkinson Hyperlegible',sans-serif;margin-left:7px}
+.tb-right{display:flex;align-items:center;gap:7px}
+#active-label{font-size:11px;font-weight:700;padding:4px 11px;border-radius:20px;
+  background:rgba(168,216,240,.2);border:1px solid rgba(168,216,240,.4);
+  color:var(--ink3);transition:all .3s}
+#active-label.lit{color:#fff;border-color:transparent;box-shadow:0 2px 10px rgba(15,118,110,.3)}
+.live-pip{display:flex;align-items:center;gap:4px;font-size:10px;color:var(--ink3);font-weight:600}
+.live-dot{width:6px;height:6px;border-radius:50%;background:#22c55e;
+  box-shadow:0 0 6px #22c55e;animation:pip 2s ease-in-out infinite}
+@keyframes pip{0%,100%{opacity:1}50%{opacity:.3}}
+
+/* ── BRAIN IFRAME ── */
+#cwrap{flex:1;position:relative;overflow:hidden;background:#f0ede8}
+
+/* Loading overlay */
+#brain-loading{
+  position:absolute;inset:0;z-index:5;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:14px;background:#f0ede8;transition:opacity .8s}
+#brain-loading.hidden{opacity:0;pointer-events:none}
+.bl-icon{font-size:40px;animation:pulse-ic 2s ease-in-out infinite}
+@keyframes pulse-ic{0%,100%{transform:scale(1);opacity:.6}50%{transform:scale(1.1);opacity:1}}
+.bl-ring{width:40px;height:40px;border-radius:50%;border:3px solid rgba(15,118,110,.2);
+  border-top-color:var(--sky-d);animation:spin .9s linear infinite}
+.bl-title{font-family:'Sora',sans-serif;font-size:16px;font-weight:800;color:var(--ink2)}
+.bl-sub{font-size:11px;color:var(--ink4);text-align:center;line-height:1.5;max-width:220px}
+.bl-bar{width:160px;height:3px;background:rgba(168,216,240,.3);border-radius:2px;overflow:hidden}
+.bl-fill{height:100%;background:linear-gradient(90deg,var(--sky-d),#3b82f6);
+  border-radius:2px;animation:load-bar 6s ease-out forwards}
+@keyframes load-bar{0%{width:0}60%{width:75%}85%{width:88%}100%{width:95%}}
+
+#brain-iframe{position:absolute;inset:0;width:100%;height:100%;border:none;display:block;opacity:0;transition:opacity .6s}
+#brain-iframe.visible{opacity:1}
+
+/* Selected region pill floating over brain */
+#region-pill{
+  position:absolute;top:14px;left:50%;transform:translateX(-50%);
+  padding:6px 16px;border-radius:20px;font-family:'Sora',sans-serif;
+  font-size:12px;font-weight:800;color:#fff;
+  opacity:0;transition:all .3s;pointer-events:none;z-index:6;
+  white-space:nowrap;box-shadow:0 3px 14px rgba(0,0,0,.2);
+  border:1px solid rgba(255,255,255,.3)}
+#region-pill.visible{opacity:1}
+
+#hint{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);
+  font-size:9px;color:var(--ink3);letter-spacing:1.5px;text-transform:uppercase;
+  pointer-events:none;white-space:nowrap;font-weight:600;
+  background:rgba(255,255,255,.78);backdrop-filter:blur(12px);
+  padding:5px 14px;border-radius:20px;border:1px solid rgba(255,255,255,.9);
+  box-shadow:0 2px 10px rgba(107,184,224,.15);z-index:6}
+
+/* ── LEGEND ── */
+#legend-strip{display:flex;gap:4px;padding:8px 12px;
+  background:rgba(255,255,255,.65);backdrop-filter:blur(20px);
+  border-top:1px solid rgba(168,216,240,.3);flex-shrink:0;overflow-x:auto}
+#legend-strip::-webkit-scrollbar{height:0}
+.leg{display:flex;align-items:center;gap:5px;padding:5px 10px;border-radius:20px;
+  border:1.5px solid rgba(168,216,240,.4);cursor:pointer;transition:all .2s;
+  flex-shrink:0;white-space:nowrap;background:rgba(255,255,255,.55)}
+.leg:hover{border-color:rgba(15,118,110,.4);background:#fff}
+.leg.active{border-color:transparent;color:#fff;box-shadow:0 2px 10px rgba(0,0,0,.15)}
+.leg-num{font-size:9px;font-weight:800;color:var(--ink3);min-width:12px;font-family:'Sora',sans-serif}
+.leg.active .leg-num{color:rgba(255,255,255,.8)}
+.leg-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.leg-name{font-size:10px;font-weight:700;color:var(--ink)}
+.leg-st{font-size:8.5px;font-weight:700;margin-left:1px;color:var(--ink3)}
+.leg.active .leg-name,.leg.active .leg-st{color:#fff}
+
+/* ── PANEL ── */
+#panel{width:0;min-width:0;overflow:hidden;background:rgba(255,255,255,.65);
+  backdrop-filter:blur(30px) saturate(200%);-webkit-backdrop-filter:blur(30px) saturate(200%);
+  border-left:1px solid rgba(168,216,240,.35);box-shadow:-4px 0 24px rgba(107,184,224,.1);
+  transition:width .45s cubic-bezier(.4,0,.2,1),min-width .45s cubic-bezier(.4,0,.2,1);
+  display:flex;flex-direction:column;flex-shrink:0}
+#panel.open{width:420px;min-width:420px}
+#p-inner{width:420px;height:100%;display:flex;flex-direction:column;overflow:hidden}
+.ph{padding:16px 20px 12px;border-bottom:1px solid rgba(168,216,240,.3);flex-shrink:0;
+  display:flex;align-items:flex-start;justify-content:space-between;
+  background:linear-gradient(135deg,rgba(168,216,240,.1),rgba(255,255,255,.05))}
+.ph-t{font-family:'Sora',sans-serif;font-size:20px;font-weight:900;color:var(--ink)}
+.ph-x{width:26px;height:26px;border-radius:50%;cursor:pointer;background:rgba(168,216,240,.2);
+  border:1px solid rgba(168,216,240,.4);display:flex;align-items:center;justify-content:center;
+  font-size:12px;color:var(--ink3);transition:all .15s;flex-shrink:0;margin-left:8px}
+.ph-x:hover{background:var(--ink);color:#fff;border-color:var(--ink)}
+#overall-box{padding:14px 20px;font-size:14px;color:var(--ink2);line-height:1.65;
+  border-bottom:1px solid rgba(168,216,240,.22);flex-shrink:0;
+  background:rgba(168,216,240,.07);font-weight:500}
+#p-scroll{flex:1;overflow-y:auto;padding:14px 16px}
+#p-scroll::-webkit-scrollbar{width:3px}
+#p-scroll::-webkit-scrollbar-thumb{background:rgba(168,216,240,.4);border-radius:2px}
+.ra{border-radius:10px;padding:16px 17px;margin-bottom:10px;cursor:pointer;transition:all .2s;
+  border-left-width:3px;border-left-style:solid;background:rgba(255,255,255,.68);
+  border-top:1px solid rgba(255,255,255,.9);border-right:1px solid rgba(168,216,240,.2);
+  border-bottom:1px solid rgba(168,216,240,.2);box-shadow:0 2px 10px rgba(107,184,224,.08)}
+.ra:hover{background:#fff;box-shadow:0 4px 16px rgba(23,33,31,.1);transform:translateY(-1px)}
+.ra.active{background:#fff;box-shadow:0 8px 24px rgba(23,33,31,.12);outline:2px solid rgba(15,118,110,.2)}
+.ra:last-child{margin-bottom:0}
+.ra-top{display:flex;align-items:center;gap:8px;margin-bottom:7px}
+.ra-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0}
+.ra-nm{font-family:'Sora',sans-serif;font-size:13px;font-weight:800;flex:1;color:var(--ink)}
+.ra-badge{font-size:9px;font-weight:800;padding:2px 8px;border-radius:10px;
+  text-transform:uppercase;letter-spacing:.5px;flex-shrink:0}
+.s-ov{background:#fef3c7;color:#92400e}
+.s-un{background:#f0f9ff;color:#0c4a6e}
+.s-im{background:#fee2e2;color:#991b1b}
+.s-ba{background:#dcfce7;color:#166534}
+.s-el{background:#fdf4ff;color:#7e22ce}
+.s-co{background:#fff7ed;color:#9a3412}
+.ra-hl{font-family:'Sora',sans-serif;font-size:17px;font-weight:800;margin-bottom:6px;line-height:1.2;color:var(--ink)}
+.ra-body{font-size:13px;color:var(--ink2);line-height:1.65;margin-bottom:6px}
+.ra-chain{font-size:12px;color:var(--ink3);line-height:1.5;font-style:italic;
+  border-left:2px solid rgba(168,216,240,.6);padding-left:9px}
+.ra-chain::before{content:'Linked note: '}
+.p-disc{font-size:10px;color:var(--ink4);text-align:center;padding:10px 16px;
+  border-top:1px solid rgba(168,216,240,.22);flex-shrink:0;line-height:1.4}
+
+/* Panel states */
+#p-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;
+  height:100%;gap:11px;padding:28px;text-align:center}
+.pe-ico{font-size:32px;opacity:.2}
+.pe-t{font-family:'Sora',sans-serif;font-size:18px;font-weight:800;color:var(--ink)}
+.pe-s{font-size:13px;color:var(--ink3);line-height:1.6;max-width:240px}
+#p-loading{display:none;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:14px}
+.pl-ring{width:40px;height:40px;border-radius:50%;border:3px solid rgba(168,216,240,.3);
+  border-top-color:var(--sky-d);animation:spin .9s linear infinite}
+.pl-t{font-family:'Sora',sans-serif;font-size:15px;font-weight:800;color:var(--ink)}
+.pl-s{font-size:12px;color:var(--ink3);text-align:center;line-height:1.55;max-width:200px}
+#p-results{display:none;flex-direction:column;height:100%;overflow:hidden}
+</style>
+</head>
+<body>
+<div id="bg"></div>
+<div id="shell">
+
+<!-- SIDEBAR -->
+<div id="sidebar">
+  <div class="logo-strip">
+    <div class="logo-badge">Educational cognitive map</div>
+    <div class="logo-title">Neural State<br><em>Visualizer</em></div>
+  </div>
+  <div class="sb-body">
+    <div class="s-sec">
+      <div class="s-lbl">Sleep</div>
+      <div class="fld">
+        <label class="fl">Hours slept last night</label>
+        <input type="number" id="inp-sleep" min="0" max="24" step="0.5" placeholder="e.g. 7.5">
+      </div>
+    </div>
+    <div class="s-sec">
+      <div class="s-lbl">Mental State</div>
+      <div class="fld">
+        <label class="fl">Stress / Anxiety level</label>
+        <div class="sl-row"><div class="sl-num" id="d-stress">5</div>
+          <input type="range" id="inp-stress" min="1" max="10" step="1" value="5" oninput="syncSlider('stress',this.value)">
+        </div>
+        <div class="sl-ends"><span>1 - Calm</span><span>10 - Overwhelmed</span></div>
+      </div>
+      <div class="fld">
+        <label class="fl">Focus level</label>
+        <div class="sl-row"><div class="sl-num" id="d-focus">5</div>
+          <input type="range" id="inp-focus" min="1" max="10" step="1" value="5" oninput="syncSlider('focus',this.value)">
+        </div>
+        <div class="sl-ends"><span>1 - Scattered</span><span>10 - Sharp</span></div>
+      </div>
+      <div class="fld">
+        <label class="fl">Mood quality</label>
+        <div class="sl-row"><div class="sl-num" id="d-mood">5</div>
+          <input type="range" id="inp-mood" min="1" max="10" step="1" value="5" oninput="syncSlider('mood',this.value)">
+        </div>
+        <div class="sl-ends"><span>1 - Very low</span><span>10 - Excellent</span></div>
+      </div>
+    </div>
+    <div class="s-sec">
+      <div class="s-lbl">Physical Activity</div>
+      <div class="fld">
+        <label class="fl">What did you do today?</label>
+        <div class="fh">Sport, duration, intensity - or "none"</div>
+        <textarea id="inp-activity" placeholder="e.g. 30 min jog moderate pace, 20 min walk"></textarea>
+      </div>
+    </div>
+    <div class="s-sec">
+      <div class="s-lbl">Nutrition</div>
+      <div class="fld">
+        <label class="fl">What did you eat & drink today?</label>
+        <div class="fh">All meals and drinks - be specific</div>
+        <textarea id="inp-food" rows="3" placeholder="e.g. Coffee + oats. Chicken salad. Pasta and 2 glasses wine."></textarea>
+      </div>
+    </div>
+    <div class="s-sec" style="padding-bottom:4px">
+      <div class="s-lbl">Screen Time</div>
+      <div class="fld">
+        <label class="fl">Total screen hours today</label>
+        <input type="number" id="inp-screen" min="0" max="24" step="0.5" placeholder="e.g. 6">
+      </div>
+    </div>
+  </div>
+  <div class="sb-foot">
+    <button id="analyze-btn" onclick="runAnalysis()">
+      <div style="display:flex;align-items:center;gap:8px">
+        <div class="spin"></div>
+        <span class="btn-txt">Analyze My Brain</span>
+      </div>
+      <span style="font-size:18px">&#8594;</span>
+    </button>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div id="main">
+  <div id="topbar">
+    <div class="tb-title">Cognitive Map <span>Rotate the brain &middot; select a region below</span></div>
+    <div class="tb-right">
+      <div id="active-label">Select a region</div>
+      <div class="live-pip"><div class="live-dot"></div>Live</div>
+    </div>
+  </div>
+
+  <div id="cwrap">
+    <!-- Loading screen -->
+    <div id="brain-loading">
+      <div class="bl-icon">&#129504;</div>
+      <div class="bl-ring"></div>
+      <div class="bl-title">Loading brain model</div>
+      <div class="bl-sub">Fetching 3D anatomy from Sketchfab — this takes a few seconds</div>
+      <div class="bl-bar"><div class="bl-fill"></div></div>
+    </div>
+
+    <!-- Sketchfab iframe — clean embed, no extra UI -->
+    <iframe id="brain-iframe"
+      src="https://sketchfab.com/models/c1518abfd4d64539b0cf093716e25d4c/embed?autostart=1&ui_infos=0&ui_watermark=0&ui_watermark_link=0&ui_help=0&ui_settings=0&ui_vr=0&ui_ar=0&ui_fullscreen=0&ui_annotations=0&preload=1&transparent=0&dnt=1"
+      title="Lobes of the Brain"
+      frameborder="0" allowfullscreen
+      mozallowfullscreen="true" webkitallowfullscreen="true"
+      allow="autoplay; fullscreen; xr-spatial-tracking"
+      onload="onIframeLoad()">
+    </iframe>
+
+    <div id="region-pill"></div>
+    <div id="hint">Drag to rotate &nbsp;&middot;&nbsp; Scroll to zoom &nbsp;&middot;&nbsp; Select a region using the pills below</div>
+  </div>
+
+  <!-- 7 region legend pills -->
+  <div id="legend-strip">
+    <div class="leg" id="leg-frontal"    onclick="onLeg('frontal')">   <span class="leg-num">1</span><div class="leg-dot" style="background:#5b21b6"></div><span class="leg-name">Frontal</span>      <span class="leg-st" id="ls-frontal"></span></div>
+    <div class="leg" id="leg-motor"      onclick="onLeg('motor')">     <span class="leg-num">2</span><div class="leg-dot" style="background:#dc2626"></div><span class="leg-name">Motor Cortex</span>  <span class="leg-st" id="ls-motor"></span></div>
+    <div class="leg" id="leg-parietal"   onclick="onLeg('parietal')">  <span class="leg-num">3</span><div class="leg-dot" style="background:#16a34a"></div><span class="leg-name">Parietal</span>     <span class="leg-st" id="ls-parietal"></span></div>
+    <div class="leg" id="leg-occipital"  onclick="onLeg('occipital')"> <span class="leg-num">4</span><div class="leg-dot" style="background:#c084fc"></div><span class="leg-name">Occipital</span>    <span class="leg-st" id="ls-occipital"></span></div>
+    <div class="leg" id="leg-temporal"   onclick="onLeg('temporal')">  <span class="leg-num">5</span><div class="leg-dot" style="background:#84cc16"></div><span class="leg-name">Temporal</span>     <span class="leg-st" id="ls-temporal"></span></div>
+    <div class="leg" id="leg-brainstem"  onclick="onLeg('brainstem')"> <span class="leg-num">6</span><div class="leg-dot" style="background:#ea580c"></div><span class="leg-name">Brainstem</span>    <span class="leg-st" id="ls-brainstem"></span></div>
+    <div class="leg" id="leg-cerebellum" onclick="onLeg('cerebellum')"><span class="leg-num">7</span><div class="leg-dot" style="background:#f97316"></div><span class="leg-name">Cerebellum</span>   <span class="leg-st" id="ls-cerebellum"></span></div>
+  </div>
+</div>
+
+<!-- RIGHT PANEL -->
+<div id="panel">
+  <div id="p-inner">
+    <div id="p-empty">
+      <div class="pe-ico">&#129504;</div>
+      <div class="pe-t">Ready for analysis</div>
+      <div class="pe-s">Fill in your inputs on the left, then hit <strong>Analyze My Brain</strong> for a full region-by-region breakdown.</div>
+    </div>
+    <div id="p-loading">
+      <div class="pl-ring"></div>
+      <div class="pl-t">Building your report...</div>
+      <div class="pl-s">Connecting your inputs to each brain region</div>
+    </div>
+    <div id="p-results">
+      <div class="ph">
+        <div class="ph-t">Neural Report</div>
+        <div class="ph-x" onclick="closePanel()">&#10005;</div>
+      </div>
+      <div id="overall-box"></div>
+      <div id="p-scroll"><div id="ra-container"></div></div>
+      <div class="p-disc">Educational cognitive visualization &middot; not medical advice or a clinical tool</div>
+    </div>
+  </div>
+</div>
+
+</div><!-- /shell -->
+<script>
+// ── REGIONS (7 to match this model's anatomy) ─────────────
+const REGIONS = {
+  // colors + numbers match the ERC "Lobes of the Brain" Sketchfab model
+  frontal:    { name:'Frontal Lobe',   hex:'#5b21b6', num:1 },  // large purple region
+  motor:      { name:'Motor Cortex',   hex:'#dc2626', num:2 },  // red strip
+  parietal:   { name:'Parietal Lobe',  hex:'#16a34a', num:3 },  // green top
+  occipital:  { name:'Occipital Lobe', hex:'#c084fc', num:4 },  // light pink/lavender back
+  temporal:   { name:'Temporal Lobe',  hex:'#84cc16', num:5 },  // yellow-green middle
+  brainstem:  { name:'Brainstem',      hex:'#ea580c', num:6 },  // orange small bottom-left
+  cerebellum: { name:'Cerebellum',     hex:'#f97316', num:7 },  // orange bottom-right
+};
+
+// ── IFRAME LOAD ───────────────────────────────────────────
+// Hide loading overlay once iframe fires onload.
+// Also set a max timeout so it never stays stuck.
+function onIframeLoad() {
+  setTimeout(() => {
+    document.getElementById('brain-loading').classList.add('hidden');
+    document.getElementById('brain-iframe').classList.add('visible');
+  }, 800); // small delay so the model finishes rendering
+}
+// Fallback: hide after 12s no matter what
+setTimeout(() => {
+  document.getElementById('brain-loading').classList.add('hidden');
+  document.getElementById('brain-iframe').classList.add('visible');
+}, 12000);
+
+// ── SELECTION ─────────────────────────────────────────────
+let selId = null;
+
+function syncSelection(id, { toggle = false, scroll = true } = {}) {
+  if(toggle && selId === id) { desel(); return; }
+  const cfg = REGIONS[id]; if(!cfg) return;
+  selId = id;
+
+  // Legend pills
+  document.querySelectorAll('.leg').forEach(el => { el.classList.remove('active'); el.style.cssText = ''; });
+  const leg = document.getElementById('leg-' + id);
+  if(leg) {
+    leg.classList.add('active');
+    leg.style.background  = cfg.hex;
+    leg.style.borderColor = 'transparent';
+    leg.style.boxShadow   = `0 2px 12px ${cfg.hex}55`;
+  }
+
+  // Analysis cards
+  document.querySelectorAll('.ra').forEach(el => el.classList.remove('active'));
+  const ra = document.getElementById('ra-' + id);
+  if(ra) { ra.classList.add('active'); if(scroll) ra.scrollIntoView({ behavior:'smooth', block:'nearest' }); }
+
+  // Top label
+  const lbl = document.getElementById('active-label');
+  lbl.textContent = cfg.name;
+  lbl.classList.add('lit');
+  lbl.style.background = cfg.hex;
+
+  // Floating pill over brain
+  const pill = document.getElementById('region-pill');
+  pill.textContent = cfg.num + '  ' + cfg.name;
+  pill.style.background = cfg.hex;
+  pill.classList.add('visible');
+}
+
+function desel() {
+  selId = null;
+  document.querySelectorAll('.leg').forEach(el => { el.classList.remove('active'); el.style.cssText = ''; });
+  document.querySelectorAll('.ra').forEach(el => el.classList.remove('active'));
+  const lbl = document.getElementById('active-label');
+  lbl.textContent = 'Select a region'; lbl.classList.remove('lit'); lbl.style.background = '';
+  document.getElementById('region-pill').classList.remove('visible');
+}
+
+window.onLeg = id => syncSelection(id, { toggle: true });
+
+// ── SLIDERS ───────────────────────────────────────────────
+function syncSlider(id, val) {
+  document.getElementById('d-' + id).textContent = val;
+  const el = document.getElementById('inp-' + id);
+  el.style.setProperty('--fp', ((val - el.min) / (el.max - el.min) * 100) + '%');
+}
+['stress','focus','mood'].forEach(id => syncSlider(id, 5));
+window.syncSlider = syncSlider;
+
+// ── PANEL ─────────────────────────────────────────────────
+function showPanel(s) {
+  document.getElementById('p-empty').style.display   = s === 'empty'   ? 'flex' : 'none';
+  document.getElementById('p-loading').style.display  = s === 'loading' ? 'flex' : 'none';
+  document.getElementById('p-results').style.display  = s === 'results' ? 'flex' : 'none';
+  document.getElementById('panel').classList.toggle('open', s !== 'hidden');
+}
+function closePanel() { showPanel('hidden'); desel(); }
+window.closePanel = closePanel;
+showPanel('hidden');
+
+// ── ANALYZE ───────────────────────────────────────────────
+const BADGE = { overactive:'s-ov',underactive:'s-un',impaired:'s-im',balanced:'s-ba',elevated:'s-el',compensating:'s-co' };
+
+async function runAnalysis() {
+  const g = id => document.getElementById(id).value;
+  const sleep=g('inp-sleep'), stress=g('inp-stress'), focus=g('inp-focus'),
+        mood=g('inp-mood'), activity=g('inp-activity').trim(),
+        food=g('inp-food').trim(), screen=g('inp-screen');
+
+  if(!sleep && !activity && !food) {
+    alert('Please fill in at least sleep hours, activity, and what you ate.');
+    return;
+  }
+
+  const btn = document.getElementById('analyze-btn');
+  btn.classList.add('loading'); btn.disabled = true;
+  showPanel('loading');
+
+  try {
+    const res = await fetch('/api/analyze', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ sleep, stress, focus, mood, activity, food, screen }),
+    });
+    if(!res.ok) { const e = await res.json(); throw new Error(e.error || 'Server error ' + res.status); }
+    renderResults(await res.json());
+  } catch(err) {
+    document.getElementById('p-empty').innerHTML =
+      '<div class="pe-ico">&#9888;&#65039;</div>' +
+      '<div class="pe-t">Something went wrong</div>' +
+      '<div class="pe-s" style="color:#dc2626;font-weight:600">' + err.message + '</div>';
+    showPanel('empty'); console.error(err);
+  } finally {
+    btn.classList.remove('loading'); btn.disabled = false;
+  }
+}
+window.runAnalysis = runAnalysis;
+
+function renderResults(data) {
+  document.getElementById('overall-box').textContent = data.overall || '';
+  desel();
+  document.querySelectorAll('[id^="ls-"]').forEach(el => el.textContent = '');
+  const container = document.getElementById('ra-container');
+  container.innerHTML = '';
+
+  (data.regions || []).forEach(r => {
+    const cfg = REGIONS[r.id]; if(!cfg) return;
+    const ls = document.getElementById('ls-' + r.id);
+    if(ls) { ls.textContent = ' · ' + (r.state || ''); ls.style.color = cfg.hex; }
+    const card = document.createElement('div');
+    card.className = 'ra'; card.id = 'ra-' + r.id;
+    card.style.borderLeftColor = cfg.hex;
+    card.innerHTML =
+      '<div class="ra-top">' +
+        '<div class="ra-dot" style="background:' + cfg.hex + '"></div>' +
+        '<div class="ra-nm">' + (r.name || cfg.name) + '</div>' +
+        '<div class="ra-badge ' + (BADGE[r.state] || 's-ba') + '">' + (r.state || '') + '</div>' +
+      '</div>' +
+      '<div class="ra-hl">' + (r.headline || '') + '</div>' +
+      '<div class="ra-body">' + (r.body || '') + '</div>' +
+      (r.chain ? '<div class="ra-chain">' + r.chain + '</div>' : '');
+    card.addEventListener('click', () => syncSelection(r.id, { toggle: false }));
+    container.appendChild(card);
+  });
+
+  showPanel('results');
+}
+</script>
+</body>
+</html>
