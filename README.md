@@ -1,6 +1,6 @@
 # THE INTERIM 
 
-A behavioral neuroscience project visualizing how sleep, stress, diet, movement, and stimulation affect neural regulation. Input your daily lifestyle data and get a region-by-region narrative of how your brain was likely affected.
+A behavioral neuroscience project that translates your daily habits into a region-by-region neurocognitive report. Log your sleep, stress, diet, movement, screen time, and focus to see how different brain systems were likely affected, along with the downstream effects across interconnected neural regions.
 
 > Educational only. Not a medical device or clinical tool.
 <img width="1920" height="873" alt="Screenshot (8941)" src="https://github.com/user-attachments/assets/dfc5b455-b4fb-4ae3-8b7f-cadefdb4848e" />
