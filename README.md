@@ -5,6 +5,22 @@ A behavioral neuroscience project that translates your daily habits into a regio
 > Educational only. Not a medical device or clinical tool.
 <img width="1920" height="873" alt="Screenshot (8941)" src="https://github.com/user-attachments/assets/dfc5b455-b4fb-4ae3-8b7f-cadefdb4848e" />
 
+## Features
+
+- Interactive 3D brain visualization
+- Lifestyle-based neurocognitive reports
+- Brain-region interaction mapping
+- AI-generated explanations of predicted cognitive effects
+- Personalized summaries based on user inputs
+
+## Technologies
+
+- React
+- Three.js / React Three Fiber (if applicable)
+- Node.js
+- Anthropic API
+- JavaScript
+
 ## Run locally
 
 ```bash
